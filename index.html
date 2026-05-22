@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SnapFilter Studio — DSP Camera Filters</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">📸</div>
+      <div>
+        <div class="logo-text">Snap<span>Filter</span> Studio</div>
+        <div class="logo-sub">DSP Real-Time Camera Filters</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="shortcuts-hint" id="shortcutsHint">
+        <span class="key">Space</span> Cam
+        <span class="key">S</span> Save
+        <span class="key">C</span> Compare
+        <span class="key">1-8</span> Filters
+      </div>
+      <div class="status-bar">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">CAMERA OFFLINE</span>
+        <span class="fps-display" id="fpsDisplay"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <div class="main-grid">
+
+    <!-- Camera Section -->
+    <div class="camera-section">
+      <div class="camera-frame" id="cameraFrame">
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+        <div class="scan-overlay" id="scanOverlay"></div>
+        <div class="active-filter-badge" id="filterBadge">NO FILTER</div>
+        <div class="rec-badge" id="recBadge">⏺ REC <span id="recTimer">0:00</span></div>
+
+        <div class="placeholder" id="placeholder">
+          <div class="placeholder-icon">📷</div>
+          <p>Press Start Camera to begin</p>
+          <p class="placeholder-sub">or upload an image below</p>
+        </div>
+
+        <video id="video" autoplay muted playsinline></video>
+        <canvas id="canvas"></canvas>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls-bar">
+        <button class="btn btn-primary" onclick="startCamera()" title="Space">▶ Start Camera</button>
+        <button class="btn btn-danger" onclick="stopCamera()">■ Stop</button>
+        <label class="btn btn-upload" title="Upload image">
+          ⬆ Upload Image
+          <input type="file" id="imageUpload" accept="image/*" style="display:none" onchange="loadImage(event)">
+        </label>
+        <button class="btn btn-compare" id="compareBtn" onclick="toggleCompare()" title="C">◧ Compare</button>
+        <button class="btn btn-record" id="recordBtn" onclick="toggleRecord()" title="R">⏺ Record</button>
+        <button class="btn btn-save" onclick="saveSnapshot()" title="S">⬇ Save</button>
+      </div>
+
+      <!-- Histogram -->
+      <div class="panel histogram-panel">
+        <div class="panel-title">📊 Histogram — RGB Distribution</div>
+        <div class="histogram-wrap">
+          <canvas id="histCanvas" width="600" height="80"></canvas>
+        </div>
+        <div class="hist-labels">
+          <span class="hist-r">■ Red</span>
+          <span class="hist-g">■ Green</span>
+          <span class="hist-b">■ Blue</span>
+          <span class="hist-note" id="histNote">—</span>
+        </div>
+      </div>
+
+      <!-- FPS Graph -->
+      <div class="panel fps-panel">
+        <div class="panel-title">⚡ FPS Performance Graph</div>
+        <canvas id="fpsCanvas" width="600" height="60"></canvas>
+        <div class="fps-stats">
+          <span>Min: <b id="fpsMin">—</b></span>
+          <span>Max: <b id="fpsMax">—</b></span>
+          <span>Avg: <b id="fpsAvg">—</b></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+
+      <!-- Filters -->
+      <div class="panel">
+        <div class="panel-title">🎨 Filters</div>
+        <div class="filter-grid">
+          <button class="filter-btn f-none active" onclick="setFilter('none')" id="f-none">
+            <span class="fi">🎬</span><span class="fn">None <em>1</em></span>
+          </button>
+          <button class="filter-btn f-gray" onclick="setFilter('grayscale')" id="f-grayscale">
+            <span class="fi">🌑</span><span class="fn">Grayscale <em>2</em></span>
+          </button>
+          <button class="filter-btn f-sepia" onclick="setFilter('sepia')" id="f-sepia">
+            <span class="fi">🟤</span><span class="fn">Sepia <em>3</em></span>
+          </button>
+          <button class="filter-btn f-blur" onclick="setFilter('blur')" id="f-blur">
+            <span class="fi">🌫️</span><span class="fn">Blur <em>4</em></span>
+          </button>
+          <button class="filter-btn f-sharp" onclick="setFilter('sharpen')" id="f-sharpen">
+            <span class="fi">🔪</span><span class="fn">Sharpen <em>5</em></span>
+          </button>
+          <button class="filter-btn f-bright" onclick="setFilter('brightness')" id="f-brightness">
+            <span class="fi">🔴</span><span class="fn">Bright <em>6</em></span>
+          </button>
+          <button class="filter-btn f-contrast" onclick="setFilter('contrast')" id="f-contrast">
+            <span class="fi">🌈</span><span class="fn">Contrast <em>7</em></span>
+          </button>
+          <button class="filter-btn f-invert" onclick="setFilter('invert')" id="f-invert">
+            <span class="fi">🎭</span><span class="fn">Invert <em>8</em></span>
+          </button>
+          <!-- New filters -->
+          <button class="filter-btn f-edge" onclick="setFilter('edge')" id="f-edge">
+            <span class="fi">🔲</span><span class="fn">Edge</span>
+          </button>
+          <button class="filter-btn f-emboss" onclick="setFilter('emboss')" id="f-emboss">
+            <span class="fi">🗿</span><span class="fn">Emboss</span>
+          </button>
+          <button class="filter-btn f-pixel" onclick="setFilter('pixelate')" id="f-pixelate">
+            <span class="fi">🟦</span><span class="fn">Pixelate</span>
+          </button>
+          <button class="filter-btn f-vignette" onclick="setFilter('vignette')" id="f-vignette">
+            <span class="fi">🌒</span><span class="fn">Vignette</span>
+          </button>
+          <button class="filter-btn f-noise" onclick="setFilter('noise')" id="f-noise">
+            <span class="fi">📺</span><span class="fn">Noise</span>
+          </button>
+          <button class="filter-btn f-glitch" onclick="setFilter('glitch')" id="f-glitch">
+            <span class="fi">⚡</span><span class="fn">Glitch</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sliders -->
+      <div class="panel">
+        <div class="panel-title">⚙️ Adjustments</div>
+        <div class="slider-group">
+          <div class="slider-item">
+            <div class="slider-header">
+              <span class="slider-label">Brightness</span>
+              <span class="slider-val" id="brightVal">0</span>
+            </div>
+            <input type="range" min="-100" max="100" value="0" id="brightnessSlider">
+          </div>
+          <div class="slider-item">
+            <div class="slider-header">
+              <span class="slider-label">Contrast</span>
+              <span class="slider-val" id="contrastVal">1.0</span>
+            </div>
+            <input type="range" min="0" max="30" value="10" id="contrastSlider">
+          </div>
+          <div class="slider-item">
+            <div class="slider-header">
+              <span class="slider-label">Blur Radius</span>
+              <span class="slider-val" id="blurVal">2</span>
+            </div>
+            <input type="range" min="1" max="6" value="2" id="blurSlider">
+          </div>
+          <div class="slider-item">
+            <div class="slider-header">
+              <span class="slider-label">Glitch Offset</span>
+              <span class="slider-val" id="glitchVal">8</span>
+            </div>
+            <input type="range" min="2" max="30" value="8" id="glitchSlider">
+          </div>
+          <div class="slider-item">
+            <div class="slider-header">
+              <span class="slider-label">Pixel Size</span>
+              <span class="slider-val" id="pixelVal">10</span>
+            </div>
+            <input type="range" min="4" max="40" value="10" id="pixelSlider">
+          </div>
+          <div class="slider-item">
+            <div class="slider-header">
+              <span class="slider-label">Noise Amount</span>
+              <span class="slider-val" id="noiseVal">30</span>
+            </div>
+            <input type="range" min="5" max="100" value="30" id="noiseSlider">
+          </div>
+        </div>
+      </div>
+
+      <!-- DSP Info -->
+      <div class="panel">
+        <div class="panel-title">🧪 DSP Concepts</div>
+        <div class="dsp-tags" id="dspTags">
+          <span class="tag tag-blue">Sampling</span>
+          <span class="tag tag-pink">Pixel Processing</span>
+        </div>
+        <div style="height:10px"></div>
+        <div id="infoRows">
+          <div class="info-row"><span class="info-key">ACTIVE FILTER</span><span class="info-val" id="activeFilterName">None</span></div>
+          <div class="info-row"><span class="info-key">SOURCE</span><span class="info-val" id="sourceInfo">—</span></div>
+          <div class="info-row"><span class="info-key">RESOLUTION</span><span class="info-val" id="resInfo">—</span></div>
+          <div class="info-row"><span class="info-key">FPS</span><span class="info-val" id="fpsInfo">—</span></div>
+          <div class="info-row"><span class="info-key">ALGORITHM</span><span class="info-val" id="algoInfo">—</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- scripts loaded at bottom in correct order -->
+
+<script src="app.js"></script>
+<script src="filters.js"></script>
+</body>
+</html>
